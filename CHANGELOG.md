@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 — HiOne development candidate
+
+- Correct BMS limits and DRM addresses for HiOne G3.
+- Add six load-source energy counters.
+- Preserve the original integration domain and existing entity keys.
+- Read-only Modbus TCP; no inverter control.
+- Live nonzero current limit validation remains pending.
+
 ## 0.1.3 — 2026-11-05
 
 - Fix the gateway address field so Home Assistant can display the setup and reconfiguration forms.

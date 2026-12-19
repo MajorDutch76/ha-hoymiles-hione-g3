@@ -1,13 +1,12 @@
-# Hoymiles HIT-G3 for Home Assistant
+# Hoymiles HiOne-G3 for Home Assistant
 
-[![Validation](https://github.com/sirartii/ha-hoymiles-hit-g3/actions/workflows/validate.yml/badge.svg)](https://github.com/sirartii/ha-hoymiles-hit-g3/actions/workflows/validate.yml)
-[![Release](https://img.shields.io/github/v/release/sirartii/ha-hoymiles-hit-g3)](https://github.com/sirartii/ha-hoymiles-hit-g3/releases)
-[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default/blob/master/integration)
+[![Validation](https://github.com/MajorDutch76/ha-hoymiles-hione-g3/actions/workflows/validate.yml/badge.svg)](https://github.com/MajorDutch76/ha-hoymiles-hione-g3/actions/workflows/validate.yml)
+[![Release](https://img.shields.io/github/v/release/MajorDutch76/ha-hoymiles-hione-g3)](https://github.com/MajorDutch76/ha-hoymiles-hione-g3/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Local monitoring of Hoymiles **HIT-(5–20)L-G3** hybrid inverters through a **Modbus TCP to RS485 gateway**. Configure it in the Home Assistant UI. No cloud account is required for monitoring.
 
-The register selection is based on a working **HIT-10L-G3** installation and direct read-only checks. Other HIT-L-G3 power classes are candidates for compatibility, **not individually hardware-tested**. HIT-G3S, HIS, HYS, microinverters and arbitrary Wi-Fi sticks are not covered by this release.
+The original register selection was based on a working HIT-10L-G3 installation. This development candidate adapts selected registers to HiOne-20T-G3 using read-only TCP measurements. Full integration and other firmware validation are still pending. Other HIT-L-G3 power classes are candidates for compatibility, **not individually hardware-tested**. HIT-G3S, HIS, HYS, microinverters and arbitrary Wi-Fi sticks are not covered by this release.
 
 ## What you get
 
@@ -31,6 +30,8 @@ To build a similar view with this integration, follow the [Energy dashboard setu
 
 ## Connect the converter
 
+For a HiOne-G3 with a working DES-WL-G3 LAN gateway, retain the confirmed existing Modbus TCP connection. The following original-project wiring instructions apply only to the separate external converter setup and are not required for an already functioning LAN gateway.
+
 ```text
 Home Assistant ── LAN / Modbus TCP ── Gateway ── RS485 A/B ── HIT-G3
 ```
@@ -47,16 +48,16 @@ See the [wiring guide](docs/CONNECTION.md) for the pin table, cable notes and tr
 
 Requires **Home Assistant 2026.10 or newer** and HACS.
 
-The integration is included in the default HACS catalogue.
+This fork is intended for installation as a custom HACS repository after validation. If upgrading an existing HIT-G3 installation, preserve its Home Assistant configuration entry and entity registry; do not delete the entry or install two copies of the same domain. The original project is [sirartii/ha-hoymiles-hit-g3](https://github.com/sirartii/ha-hoymiles-hit-g3). Do not run both integrations at once.
 
-1. Open **HACS** and search for **Hoymiles HIT-G3**.
+1. In HACS, add `MajorDutch76/ha-hoymiles-hione-g3` as a custom integration repository.
 2. Open the integration, select **Download**, then restart Home Assistant.
-3. Open **Settings → Devices & services → Add integration → Hoymiles HIT-G3**.
+3. Open **Settings → Devices & services → Add integration → Hoymiles HiOne-G3**.
 4. Enter the gateway address, TCP port and inverter unit ID. Select the installed battery, grid meter and PV inputs. The default polling interval is 15 seconds.
 
 You can also open this repository directly in HACS:
 
-[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=sirartii&repository=ha-hoymiles-hit-g3&category=integration)
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MajorDutch76&repository=ha-hoymiles-hione-g3&category=integration)
 
 For example, a gateway could be `192.0.2.10:502`, unit ID `1`. Replace the example address with your gateway's address. RS485 baud rate is configured on the gateway, not in Home Assistant.
 
@@ -118,7 +119,7 @@ No changes to an existing Home Assistant installation are made by publishing or 
 - **Unexpected grid direction:** check meter CT orientation and the raw meter direction setting.
 - **Not in Add integration:** check the folder path, restart Home Assistant and refresh the browser.
 
-Open an [issue](https://github.com/sirartii/ha-hoymiles-hit-g3/issues) with your inverter model, firmware, gateway model and redacted diagnostics. Diagnostics contain electrical readings; review them before posting.
+Open an [issue](https://github.com/MajorDutch76/ha-hoymiles-hione-g3/issues) with your inverter model, firmware, gateway model and redacted diagnostics. Diagnostics contain electrical readings; review them before posting.
 
 To remove the integration, delete its device entry in Devices & services, then remove the repository download from HACS and restart Home Assistant.
 

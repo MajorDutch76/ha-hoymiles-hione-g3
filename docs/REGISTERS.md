@@ -8,7 +8,7 @@ This is a bounded monitoring map derived from a working HIT-10L-G3 configuration
 | --- | --- | --- | --- |
 | Operating state | 0 | U16 | 1 |
 | Power DSP firmware | 1 | U16 | 1 |
-| DRM mode code | 3 | U16 | 1 |
+| DRM mode code | 1060 | U16 | 1 |
 | Software / hardware fault masks | 19–20 / 21–22 | Hex U32 | 1 |
 | PV1 voltage / current / power | 27 / 28 / 29 | U16 / I16 / U16 | 10 / 100 / 1 |
 | PV2 voltage / current / power | 30 / 31 / 32 | U16 / I16 / U16 | 10 / 100 / 1 |
@@ -28,9 +28,9 @@ This is a bounded monitoring map derived from a working HIT-10L-G3 configuration
 | EPS phase active power A/B/C | 92 / 93 / 94 | I16 | 1 |
 | Inverter / battery heatsink / internal temperature | 113 / 114 / 115 | I16 | 1 |
 | Reported PV power, diagnostic | 190–191 | U32 | 1 |
-| Battery maximum charge current (A) | 325 | U16 | 1 |
-| Battery charge / discharge cutoff voltage (V) | 326 / 327 | U16 | 10 |
-| Battery maximum discharge current (A) | 328 | U16 | 10 |
+| Battery maximum charge current (A) | 1028 | U16 | 100 |
+| Battery charge / discharge cutoff voltage (V) | 1026 / 1027 | U16 | 10 |
+| Battery maximum discharge current (A) | 1029 | U16 | 100 |
 | BMS connection | 1022 | U16 | 1 |
 | Battery capacity / SOC | 1024 / 1025 | U16 | 10 / 1 |
 | Grid meter connection | 1046 | U16 | 1 |
@@ -40,10 +40,12 @@ This is a bounded monitoring map derived from a working HIT-10L-G3 configuration
 | Battery charge / discharge lifetime energy | 2028 / 2030 (two words each) | U32 | 10 |
 | Grid import / export lifetime energy | 2040 / 2048 (two words each) | U32 | 10 |
 | Load lifetime energy | 2056–2057 | U32 | 10 |
+| Load energy from PV / battery / grid, lifetime | 2064 / 2066 / 2068 (two words each) | I32 | 10 |
 | PV energy today | 2100 | U16 | 10 |
 | Battery charge / discharge energy today | 2114 / 2115 | U16 | 10 |
 | Grid import / export energy today | 2120 / 2124 | U16 | 10 |
 | Load energy today | 2128 | U16 | 10 |
+| Load energy from PV / battery / grid today | 2132 / 2133 / 2134 | U16 | 10 |
 | Reported load power, disabled by default | 2169 | I16 | 1 |
 
 ## Calculated values
@@ -62,7 +64,7 @@ This avoids legacy total-power placeholders at `26`, `45`, `73`, `77`, `87` and 
 
 The core telemetry block is required. Illegal-address responses from optional blocks leave their measurements unavailable. Each poll starts with a fresh register image, so a failed block never reuses a previous value. A disconnected BMS or grid meter invalidates its live measurements. Inverter lifetime energy counters remain independent of peripheral live status.
 
-Battery limits come from an optional block read only when battery support is enabled. The limits describe inverter settings. DRM mode is reported as the raw code.
+Battery limits come from an optional block read only when battery support is enabled. These BMS limits are unavailable if BMS communication is not valid. Current-limit scaling has not yet been verified under nonzero live current limits. DRM mode is reported as the raw code.
 
 Fault masks are shown as hexadecimal codes. This release does not invent descriptions for undocumented fault bits. The rated-power field at `4` is used only as a basic plausibility check during setup, not as serial-number or exact-model detection.
 
