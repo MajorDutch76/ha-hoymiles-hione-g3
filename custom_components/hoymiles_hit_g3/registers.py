@@ -1,4 +1,4 @@
-"""A deliberately bounded FC04 map based on a working HIT-10L-G3 installation.
+"""A bounded FC04 map adapted for HiOne G3 from the HIT-G3 integration.
 
 Addresses are zero based. Multiword values are high word first, big endian.
 Divisors are protocol divisors, not Home Assistant YAML multipliers.
@@ -33,7 +33,7 @@ class Register:
 REGISTERS = (
     Register("operating_state", "Operating state", 0, maximum=6),
     Register("dsp_firmware", "Power DSP firmware", 1, diagnostic=True),
-    Register("drm_mode", "DRM mode", 3, diagnostic=True),
+    Register("drm_mode", "DRM mode", 1060, diagnostic=True),
     Register("software_fault", "Software fault code", 19, "H32", diagnostic=True),
     Register("hardware_fault", "Hardware fault code", 21, "H32", diagnostic=True),
     *(
@@ -246,7 +246,8 @@ REGISTERS = (
     Register(
         "battery_max_charge_current",
         "Battery max charge current",
-        325,
+        1028,
+        divisor=100,
         unit="A",
         device_class="current",
         group="battery",
@@ -255,7 +256,7 @@ REGISTERS = (
     Register(
         "battery_charge_cutoff_voltage",
         "Battery charge cutoff voltage",
-        326,
+        1026,
         divisor=10,
         unit="V",
         device_class="voltage",
@@ -265,7 +266,7 @@ REGISTERS = (
     Register(
         "battery_discharge_cutoff_voltage",
         "Battery discharge cutoff voltage",
-        327,
+        1027,
         divisor=10,
         unit="V",
         device_class="voltage",
@@ -275,8 +276,8 @@ REGISTERS = (
     Register(
         "battery_max_discharge_current",
         "Battery max discharge current",
-        328,
-        divisor=10,
+        1029,
+        divisor=100,
         unit="A",
         device_class="current",
         group="battery",
@@ -302,6 +303,39 @@ REGISTERS = (
         group="battery",
         minimum=0,
         maximum=100,
+    ),
+    Register(
+        "load_from_pv_total",
+        "Load energy from PV total",
+        2064,
+        "I32",
+        10,
+        "kWh",
+        "energy",
+        group="energy",
+        minimum=0,
+    ),
+    Register(
+        "load_from_battery_total",
+        "Load energy from battery total",
+        2066,
+        "I32",
+        10,
+        "kWh",
+        "energy",
+        group="energy",
+        minimum=0,
+    ),
+    Register(
+        "load_from_grid_total",
+        "Load energy from grid total",
+        2068,
+        "I32",
+        10,
+        "kWh",
+        "energy",
+        group="energy",
+        minimum=0,
     ),
     Register("grid_meter_connected", "Grid meter connection", 1046, group="meter", maximum=1),
     *(
@@ -342,6 +376,9 @@ REGISTERS = (
             ("grid_import_energy_today", "Grid import energy today", 2120),
             ("grid_export_energy_today", "Grid export energy today", 2124),
             ("load_energy_today", "Load energy today", 2128),
+            ("load_from_pv_today", "Load energy from PV today", 2132),
+            ("load_from_battery_today", "Load energy from battery today", 2133),
+            ("load_from_grid_today", "Load energy from grid today", 2134),
         )
     ),
     Register(
@@ -363,11 +400,12 @@ READ_BLOCKS = (
     ("core", 0, 100),
     ("temperature", 113, 3),
     ("pv_total", 190, 2),
-    ("battery", 325, 4),
     ("battery", 1021, 9),
     ("meter", 1046, 1),
+    ("diagnostic", 1060, 1),
     ("meter", 1078, 6),
     ("energy", 2000, 58),
+    ("energy", 2064, 8),
     ("daily", 2100, 36),
     ("load", 2169, 1),
 )
@@ -432,6 +470,10 @@ def decode_snapshot(
                 "battery_power",
                 "battery_capacity",
                 "battery_soc",
+                "battery_max_charge_current",
+                "battery_max_discharge_current",
+                "battery_charge_cutoff_voltage",
+                "battery_discharge_cutoff_voltage",
             }:
                 values[key] = None
     if values.get("grid_meter_connected") != 1:

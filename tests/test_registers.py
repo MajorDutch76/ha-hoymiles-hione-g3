@@ -110,3 +110,31 @@ def test_read_ranges_cover_catalog_without_scanning_dead_zone():
             for _, start, count in READ_BLOCKS
         )
     assert not {26, 45, 73, 77, 87, 91}.intersection(reg.address for reg in REGISTERS)
+
+
+def test_load_source_energy_counters(raw):
+    values = decode_snapshot(raw, active_registers(4, True, True), 4)
+    assert values["load_from_pv_total"] == 12
+    assert values["load_from_battery_total"] == 23
+    assert values["load_from_grid_total"] == 6554.1
+    assert values["load_from_pv_today"] == 1.2
+    assert values["load_from_battery_today"] == 2.3
+    assert values["load_from_grid_today"] == 3.4
+    raw[2064] = 65535
+    raw[2065] = 65535
+    raw.pop(2067)
+    values = decode_snapshot(raw, active_registers(4, True, True), 4)
+    assert values["load_from_pv_total"] is None
+    assert values["load_from_battery_total"] is None
+
+
+def test_disconnected_bms_limits_are_unavailable(raw):
+    raw[1022] = 0
+    values = decode_snapshot(raw, active_registers(4, True, True), 4)
+    for key in (
+        "battery_max_charge_current",
+        "battery_max_discharge_current",
+        "battery_charge_cutoff_voltage",
+        "battery_discharge_cutoff_voltage",
+    ):
+        assert values[key] is None

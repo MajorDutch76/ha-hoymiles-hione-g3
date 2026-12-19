@@ -1,13 +1,19 @@
 {
   "domain": "hoymiles_hit_g3",
-  "name": "Hoymiles HIT-G3",
-  "codeowners": ["@sirartii"],
+  "name": "Hoymiles HiOne-G3",
+  "codeowners": [
+    "@MajorDutch76"
+  ],
   "config_flow": true,
-  "documentation": "https://github.com/sirartii/ha-hoymiles-hit-g3",
+  "documentation": "https://github.com/MajorDutch76/ha-hoymiles-hione-g3",
   "integration_type": "device",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/sirartii/ha-hoymiles-hit-g3/issues",
-  "loggers": ["pymodbus"],
-  "requirements": ["pymodbus>=3.13.1"],
-  "version": "0.1.3"
+  "issue_tracker": "https://github.com/MajorDutch76/ha-hoymiles-hione-g3/issues",
+  "loggers": [
+    "pymodbus"
+  ],
+  "requirements": [
+    "pymodbus>=3.13.1"
+  ],
+  "version": "0.2.0"
 }
