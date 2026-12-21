@@ -7,6 +7,7 @@ from custom_components.hoymiles_hit_g3.registers import (
     REGISTERS,
     Register,
     active_registers,
+    battery_diagnostic_words,
     decode_register,
     decode_snapshot,
 )
@@ -193,3 +194,23 @@ def test_two_hione_modules_from_observed_cells(raw):
     assert values["battery_monitored_cell_voltage_delta"] is None
     raw[1022] = 0
     assert decode_snapshot(raw, regs, 4)["battery_module_1_cell_3_voltage"] is None
+
+
+def test_documented_bms_fault_code(raw):
+    registers = active_registers(4, True, True)
+    raw[1023] = 0
+    assert decode_snapshot(raw, registers, 4)["battery_fault_code"] == 0
+    raw[1023] = 16
+    assert decode_snapshot(raw, registers, 4)["battery_fault_code"] == 16
+    del raw[1023]
+    assert decode_snapshot(raw, registers, 4)["battery_fault_code"] is None
+    raw[1023] = 16
+    raw[1022] = 0
+    assert decode_snapshot(raw, registers, 4)["battery_fault_code"] is None
+    assert "battery_fault_code" not in decode_snapshot(raw, active_registers(4, False, True), 4)
+
+
+def test_raw_bms_diagnostics_are_bounded_and_do_not_fill_missing_words():
+    raw = {0: 3, 1022: 1, 1023: 0, 1916: 3140, 1917: 1240, 1924: 55, 22235: 3200}
+    assert battery_diagnostic_words(raw) == {"1022": 1, "1023": 0, "1916": 3140, "1917": 1240}
+    assert battery_diagnostic_words({}) == {}

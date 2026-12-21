@@ -19,7 +19,7 @@ from .const import (
     DOMAIN,
     POSITIVE_EXPORT,
 )
-from .registers import active_registers, decode_snapshot
+from .registers import active_registers, battery_diagnostic_words, decode_snapshot
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,6 +40,7 @@ class HITCoordinator(DataUpdateCoordinator[dict]):
             self.settings[CONF_HAS_BATTERY],
             self.settings[CONF_HAS_GRID_METER],
         )
+        self.battery_raw_words: dict[str, int] = {}
         self.unsupported_blocks: tuple[int, ...] = ()
         super().__init__(
             hass,
@@ -59,8 +60,10 @@ class HITCoordinator(DataUpdateCoordinator[dict]):
                 has_grid_meter=self.settings[CONF_HAS_GRID_METER],
             )
         except (CannotConnect, InvalidInverter) as err:
+            self.battery_raw_words = {}
             raise UpdateFailed(str(err)) from err
         self.unsupported_blocks = snapshot.unsupported_blocks
+        self.battery_raw_words = battery_diagnostic_words(snapshot.registers)
         return decode_snapshot(
             snapshot.registers,
             self.registers,
