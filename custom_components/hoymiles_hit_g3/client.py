@@ -58,15 +58,22 @@ class HITClient:
                 raw: dict[int, int] = {}
                 unsupported: list[int] = []
                 for group, address, count in READ_BLOCKS:
-                    if group == "battery" and not has_battery:
+                    if group in ("battery", "battery_extended") and not has_battery:
                         continue
                     if group == "meter" and not has_grid_meter:
                         continue
                     if raw and self._request_delay:
                         await asyncio.sleep(self._request_delay)
-                    response = await self._client.read_input_registers(
-                        address, count=count, device_id=self._unit_id
-                    )
+                    try:
+                        response = await self._client.read_input_registers(
+                            address, count=count, device_id=self._unit_id
+                        )
+                    except (OSError, TimeoutError, ModbusException):
+                        if group != "battery_extended":
+                            raise
+                        self.close()
+                        unsupported.append(address)
+                        continue
                     if response.isError():
                         # Illegal function/address/value means this firmware does
                         # not implement the optional block. Gateway failures and
@@ -75,8 +82,16 @@ class HITClient:
                         if group != "core" and code in (1, 2, 3):
                             unsupported.append(address)
                             continue
+                        if group == "battery_extended":
+                            self.close()
+                            unsupported.append(address)
+                            continue
                         raise CannotConnect(f"Modbus error at input register {address}: {response}")
                     if len(response.registers) != count:
+                        if group == "battery_extended":
+                            self.close()
+                            unsupported.append(address)
+                            continue
                         raise CannotConnect(f"Incomplete response at input register {address}")
                     raw.update(enumerate(response.registers, start=address))
                 if raw.get(0) not in range(7) or not 1000 <= raw.get(4, 0) <= 25000:

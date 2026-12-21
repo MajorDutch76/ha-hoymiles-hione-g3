@@ -304,6 +304,43 @@ REGISTERS = (
         minimum=0,
         maximum=100,
     ),
+    # HiOne G3 extended BMS block, observed over FC04 on HiOne-20T-G3.
+    Register(
+        "battery_soh",
+        "Battery state of health",
+        1910,
+        unit="%",
+        group="battery_extended",
+        diagnostic=True,
+        minimum=0,
+        maximum=100,
+    ),
+    Register(
+        "battery_cell_max_temperature",
+        "Battery maximum cell temperature",
+        1922,
+        "I16",
+        10,
+        "°C",
+        "temperature",
+        group="battery_extended",
+        diagnostic=True,
+        minimum=-40,
+        maximum=100,
+    ),
+    Register(
+        "battery_cell_min_temperature",
+        "Battery minimum cell temperature",
+        1923,
+        "I16",
+        10,
+        "°C",
+        "temperature",
+        group="battery_extended",
+        diagnostic=True,
+        minimum=-40,
+        maximum=100,
+    ),
     Register(
         "load_from_pv_total",
         "Load energy from PV total",
@@ -408,6 +445,8 @@ READ_BLOCKS = (
     ("energy", 2064, 8),
     ("daily", 2100, 36),
     ("load", 2169, 1),
+    # Last and optional: an unsupported extended block cannot invalidate core data.
+    ("battery_extended", 1900, 24),
 )
 
 
@@ -476,6 +515,21 @@ def decode_snapshot(
                 "battery_discharge_cutoff_voltage",
             }:
                 values[key] = None
+    # A nonzero BMS voltage and valid SOC distinguish a populated extended
+    # block from firmware returning zero-filled or incomplete registers.
+    if (
+        values.get("bms_connected") != 1
+        or not 0 < raw.get(1911, 0) <= 1000
+        or not 0 <= raw.get(1909, -1) <= 100
+    ):
+        for reg in registers:
+            if reg.group == "battery_extended":
+                values[reg.key] = None
+    cell_min = values.get("battery_cell_min_temperature")
+    cell_max = values.get("battery_cell_max_temperature")
+    if cell_min is not None and cell_max is not None and cell_min > cell_max:
+        values["battery_cell_min_temperature"] = None
+        values["battery_cell_max_temperature"] = None
     if values.get("grid_meter_connected") != 1:
         for phase in ("a", "b", "c"):
             if f"grid_power_{phase}" in values:

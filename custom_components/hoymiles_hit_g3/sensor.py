@@ -76,6 +76,8 @@ class HITSensor(HITEntity, SensorEntity):
                 if register.device_class == "energy"
                 else SensorStateClass.MEASUREMENT
             )
+        if register.key == "battery_soh":
+            self._attr_state_class = SensorStateClass.MEASUREMENT
         if register.key == "operating_state":
             self._attr_device_class = SensorDeviceClass.ENUM
             self._attr_options = list(OPERATING_STATES.values())
