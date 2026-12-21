@@ -320,6 +320,30 @@ REGISTERS = (
         minimum=0,
         maximum=100,
     ),
+    # App battery overview, observed with two modules on HiOne-20T-G3.
+    # These are distinct from the documented 1028/1029 limit words.
+    Register(
+        "battery_bms_reported_max_charge_current",
+        "BMS reported maximum charge current",
+        1916,
+        divisor=10,
+        unit="A",
+        device_class="current",
+        group="battery_extended",
+        diagnostic=True,
+        maximum=3276.6,
+    ),
+    Register(
+        "battery_bms_reported_max_discharge_current",
+        "BMS reported maximum discharge current",
+        1917,
+        divisor=10,
+        unit="A",
+        device_class="current",
+        group="battery_extended",
+        diagnostic=True,
+        maximum=3276.6,
+    ),
     Register(
         "battery_cell_max_temperature",
         "Battery maximum cell temperature",

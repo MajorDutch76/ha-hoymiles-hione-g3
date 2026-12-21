@@ -20,6 +20,10 @@ The original register selection was based on a working HIT-10L-G3 installation. 
 
 The integration only reads input registers (**FC04**). It does not change inverter, battery, grid or protection settings.
 
+### HiOne-20T-G3 battery diagnostics
+
+The extended BMS current readings (FC04 words 1916/1917, divided by 10) matched the battery overview of the Hoymiles app on the reference two-module installation: 314.0 A and 124.0 A. The existing documented 1028/1029 readings are retained separately; their interpretation relative to these extended readings is not established. These diagnostic values are for monitoring only, not charge/discharge control or protection settings. The extended map and scaling have not been verified on other models or battery configurations.
+
 ## Example implementation
 
 ![Home Assistant Energy dashboard in the reference HIT-10L-G3 installation, showing solar production, battery charge and discharge, balanced grid energy and energy distribution](docs/images/energy-dashboard-example.png)
