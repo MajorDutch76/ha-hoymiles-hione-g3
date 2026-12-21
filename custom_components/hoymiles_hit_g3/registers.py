@@ -530,6 +530,12 @@ def decode_snapshot(
     if cell_min is not None and cell_max is not None and cell_min > cell_max:
         values["battery_cell_min_temperature"] = None
         values["battery_cell_max_temperature"] = None
+    if "battery_cell_max_temperature" in values:
+        values["battery_cell_temperature_delta"] = (
+            round(cell_max - cell_min, 1)
+            if cell_min is not None and cell_max is not None and cell_max >= cell_min
+            else None
+        )
     if values.get("grid_meter_connected") != 1:
         for phase in ("a", "b", "c"):
             if f"grid_power_{phase}" in values:

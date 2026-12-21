@@ -147,6 +147,7 @@ def test_extended_bms_hione_observed_values(raw):
     assert values["battery_soh"] == 100
     assert values["battery_cell_max_temperature"] == 28.6
     assert values["battery_cell_min_temperature"] == 25.5
+    assert values["battery_cell_temperature_delta"] == 3.1
     assert values["battery_max_charge_current"] == 100
     raw[1922] = 32767
     assert decode_snapshot(raw, registers, 4)["battery_cell_max_temperature"] is None
@@ -167,3 +168,4 @@ def test_extended_bms_reversed_temperature_range_is_unavailable(raw):
     values = decode_snapshot(raw, active_registers(4, True, True), 4)
     assert values["battery_cell_max_temperature"] is None
     assert values["battery_cell_min_temperature"] is None
+    assert values["battery_cell_temperature_delta"] is None

@@ -68,7 +68,7 @@ class HITClient:
                         response = await self._client.read_input_registers(
                             address, count=count, device_id=self._unit_id
                         )
-                    except (OSError, TimeoutError, ModbusException):
+                    except OSError, TimeoutError, ModbusException:
                         if group != "battery_extended":
                             raise
                         self.close()

@@ -36,6 +36,19 @@ async def async_setup_entry(
                 ("battery_discharge_power", "Battery discharge power"),
             )
         )
+    if coordinator.settings[CONF_HAS_BATTERY]:
+        entities.append(
+            HITPowerSensor(
+                coordinator,
+                entry,
+                "battery_cell_temperature_delta",
+                "Battery cell temperature difference",
+                device_class=None,
+                unit="K",
+                precision=1,
+                diagnostic=True,
+            )
+        )
     if coordinator.settings[CONF_HAS_GRID_METER]:
         totals.extend(
             (
@@ -111,13 +124,18 @@ class HITPowerSensor(HITEntity, SensorEntity):
         key: str,
         name: str,
         *,
-        device_class: SensorDeviceClass = SensorDeviceClass.POWER,
+        device_class: SensorDeviceClass | None = SensorDeviceClass.POWER,
         unit: str = "W",
+        precision: int = 0,
+        diagnostic: bool = False,
     ) -> None:
         super().__init__(coordinator, entry, key)
         self._attr_name = name
         self._attr_device_class = device_class
         self._attr_native_unit_of_measurement = unit
+        self._attr_suggested_display_precision = precision
+        if diagnostic:
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
     @property
     def native_value(self):
