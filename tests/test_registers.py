@@ -214,3 +214,30 @@ def test_raw_bms_diagnostics_are_bounded_and_do_not_fill_missing_words():
     raw = {0: 3, 1022: 1, 1023: 0, 1916: 3140, 1917: 1240, 1924: 55, 22235: 3200}
     assert battery_diagnostic_words(raw) == {"1022": 1, "1023": 0, "1916": 3140, "1917": 1240}
     assert battery_diagnostic_words({}) == {}
+
+
+def test_hione_bms_reported_current_limits(raw):
+    raw.update({1909: 9, 1910: 100, 1911: 255, 1916: 3140, 1917: 1240, 1028: 0, 1029: 0})
+    registers = active_registers(4, True, True)
+    charge = "battery_bms_reported_max_charge_current"
+    discharge = "battery_bms_reported_max_discharge_current"
+    values = decode_snapshot(raw, registers, 4)
+    assert values[charge] == 314
+    assert values[discharge] == 124
+    assert values["battery_max_charge_current"] == 0
+    assert values["battery_max_discharge_current"] == 0
+    raw.update({1916: 32767, 1917: 65535})
+    values = decode_snapshot(raw, registers, 4)
+    assert values[charge] is None
+    assert values[discharge] is None
+    raw.update({1916: 0, 1917: 0})
+    values = decode_snapshot(raw, registers, 4)
+    assert values[charge] == 0
+    assert values[discharge] == 0
+    raw.pop(1916)
+    assert decode_snapshot(raw, registers, 4)[charge] is None
+    raw.update({1916: 3140, 1917: 1240, 1022: 0})
+    values = decode_snapshot(raw, registers, 4)
+    assert values[charge] is None
+    assert values[discharge] is None
+    assert charge not in decode_snapshot(raw, active_registers(4, False, True), 4)
