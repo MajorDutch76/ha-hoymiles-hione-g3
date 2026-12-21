@@ -288,6 +288,7 @@ REGISTERS = (
         diagnostic=True,
     ),
     Register("bms_connected", "BMS connection", 1022, group="battery", maximum=1),
+    Register("battery_fault_code", "BMS fault code", 1023, group="battery", diagnostic=True),
     Register(
         "battery_capacity",
         "Battery capacity",
@@ -532,6 +533,16 @@ def active_registers(
     )
 
 
+def battery_diagnostic_words(raw: dict[int, int]) -> dict[str, int]:
+    """Return only already-read BMS words, with no inferred meanings or identifiers."""
+    return {
+        str(address): raw[address]
+        for start, count in ((1021, 9), (1900, 24))
+        for address in range(start, start + count)
+        if address in raw
+    }
+
+
 def decode_snapshot(
     raw: dict[int, int],
     registers: tuple[Register, ...],
@@ -548,6 +559,7 @@ def decode_snapshot(
                 "battery_power",
                 "battery_capacity",
                 "battery_soc",
+                "battery_fault_code",
                 "battery_max_charge_current",
                 "battery_max_discharge_current",
                 "battery_charge_cutoff_voltage",

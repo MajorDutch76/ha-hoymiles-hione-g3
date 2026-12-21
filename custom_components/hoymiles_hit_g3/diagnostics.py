@@ -13,4 +13,5 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
         "last_update_success": coordinator.last_update_success,
         "unsupported_input_blocks": coordinator.unsupported_blocks,
         "values": coordinator.data,
+        "battery_raw_input_registers": coordinator.battery_raw_words,
     }
