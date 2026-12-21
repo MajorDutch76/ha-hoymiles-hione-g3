@@ -85,6 +85,8 @@ The energy sensors above are **inverter lifetime counters in kWh**. Statistics a
 
 Grid **power** is balanced across all phases before splitting import and export. The inverter's grid **energy counters** are exposed as reported; their phase-accounting rules depend on firmware. If you need energy integrated from balanced power, create Integral helpers from **Grid import power** and **Grid export power**, use time unit `h` and metric prefix `k`, and use those helper sensors in Energy instead. Do not add both counter sources to the same energy flow.
 
+**HiOne-20T-G3 field observation (firmware 10105):** During a period of net import calculated from the three phase-power readings, the reported daily export-energy counter also increased. This suggests that the counter and balanced instantaneous power may use different phase-accounting rules, but the cause is not confirmed; sampling and counter rounding may also contribute. Compare changes over the same period with the utility's bidirectional meter before using either source for billing-oriented reporting. A direct app comparison during sustained net export remains pending.
+
 ## Configuration and updates
 
 Use **Configure** to change the polling interval (5–300 seconds) and response timeout (1–15 seconds). Use **Reconfigure** to change the gateway, unit ID, PV input count or installed hardware. Reconfiguration keeps existing entity identities.
