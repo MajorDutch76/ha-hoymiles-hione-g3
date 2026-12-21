@@ -579,9 +579,7 @@ def decode_snapshot(
         monitored_voltages = []
         pack_voltage = values.get("battery_voltage")
         for module in range(1, len(CELL_MODULE_BASES) + 1):
-            voltage_keys = [
-                f"battery_module_{module}_cell_{cell}_voltage" for cell in range(1, 9)
-            ]
+            voltage_keys = [f"battery_module_{module}_cell_{cell}_voltage" for cell in range(1, 9)]
             temperature_keys = [
                 f"battery_module_{module}_cell_{cell}_temperature" for cell in range(1, 9)
             ]
@@ -605,9 +603,7 @@ def decode_snapshot(
         values["battery_monitored_cell_min_voltage"] = min(monitored_voltages) if complete else None
         values["battery_monitored_cell_max_voltage"] = max(monitored_voltages) if complete else None
         values["battery_monitored_cell_voltage_delta"] = (
-            round((max(monitored_voltages) - min(monitored_voltages)) * 1000)
-            if complete
-            else None
+            round((max(monitored_voltages) - min(monitored_voltages)) * 1000) if complete else None
         )
     if values.get("grid_meter_connected") != 1:
         for phase in ("a", "b", "c"):
