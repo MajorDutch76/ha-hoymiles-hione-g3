@@ -138,3 +138,58 @@ def test_disconnected_bms_limits_are_unavailable(raw):
         "battery_discharge_cutoff_voltage",
     ):
         assert values[key] is None
+
+
+def test_extended_bms_hione_observed_values(raw):
+    raw.update({1909: 10, 1910: 100, 1911: 255, 1922: 286, 1923: 255})
+    registers = active_registers(4, True, True)
+    values = decode_snapshot(raw, registers, 4)
+    assert values["battery_soh"] == 100
+    assert values["battery_cell_max_temperature"] == 28.6
+    assert values["battery_cell_min_temperature"] == 25.5
+    assert values["battery_cell_temperature_delta"] == 3.1
+    assert values["battery_max_charge_current"] == 100
+    raw[1922] = 32767
+    assert decode_snapshot(raw, registers, 4)["battery_cell_max_temperature"] is None
+    raw[1022] = 0
+    assert decode_snapshot(raw, registers, 4)["battery_soh"] is None
+
+
+def test_extended_bms_zero_or_missing_block_is_unavailable(raw):
+    registers = active_registers(4, True, True)
+    assert decode_snapshot(raw, registers, 4)["battery_soh"] is None
+    raw.update({1909: 0, 1910: 0, 1911: 0, 1922: 0, 1923: 0})
+    assert decode_snapshot(raw, registers, 4)["battery_soh"] is None
+    assert "battery_soh" not in decode_snapshot(raw, active_registers(4, False, True), 4)
+
+
+def test_extended_bms_reversed_temperature_range_is_unavailable(raw):
+    raw.update({1909: 10, 1910: 100, 1911: 255, 1922: 255, 1923: 286})
+    values = decode_snapshot(raw, active_registers(4, True, True), 4)
+    assert values["battery_cell_max_temperature"] is None
+    assert values["battery_cell_min_temperature"] is None
+    assert values["battery_cell_temperature_delta"] is None
+
+
+def test_two_hione_modules_from_observed_cells(raw):
+    raw[46] = 255
+    v1 = (3200, 3200, 3199, 3199, 3200, 3200, 3200, 3200)
+    t1 = (284, 275, 277, 275, 268, 266, 264, 268)
+    v2 = (3201, 3200, 3200, 3200, 3201, 3201, 3201, 3200)
+    t2 = (270, 262, 267, 265, 257, 257, 255, 257)
+    raw.update(enumerate(v1 + t1, 22235))
+    raw.update(enumerate(v2 + t2, 22535))
+    regs = active_registers(4, True, True)
+    values = decode_snapshot(raw, regs, 4)
+    assert values["battery_module_1_cell_3_voltage"] == 3.199
+    assert values["battery_module_2_cell_7_temperature"] == 25.5
+    assert values["battery_monitored_cell_min_voltage"] == 3.199
+    assert values["battery_monitored_cell_max_voltage"] == 3.201
+    assert values["battery_monitored_cell_voltage_delta"] == 2
+    raw.pop(22535)
+    values = decode_snapshot(raw, regs, 4)
+    assert values["battery_module_1_cell_3_voltage"] == 3.199
+    assert values["battery_module_2_cell_7_temperature"] is None
+    assert values["battery_monitored_cell_voltage_delta"] is None
+    raw[1022] = 0
+    assert decode_snapshot(raw, regs, 4)["battery_module_1_cell_3_voltage"] is None

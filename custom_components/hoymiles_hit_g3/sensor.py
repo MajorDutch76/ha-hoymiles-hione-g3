@@ -36,6 +36,37 @@ async def async_setup_entry(
                 ("battery_discharge_power", "Battery discharge power"),
             )
         )
+    if coordinator.settings[CONF_HAS_BATTERY]:
+        entities.append(
+            HITPowerSensor(
+                coordinator,
+                entry,
+                "battery_cell_temperature_delta",
+                "Battery cell temperature difference",
+                device_class=None,
+                unit="K",
+                precision=1,
+                diagnostic=True,
+            )
+        )
+    if coordinator.settings[CONF_HAS_BATTERY]:
+        entities.extend(
+            HITPowerSensor(
+                coordinator,
+                entry,
+                key,
+                name,
+                device_class=SensorDeviceClass.VOLTAGE,
+                unit=unit,
+                precision=precision,
+                diagnostic=True,
+            )
+            for key, name, unit, precision in (
+                ("battery_monitored_cell_min_voltage", "Monitored cell minimum voltage", "V", 3),
+                ("battery_monitored_cell_max_voltage", "Monitored cell maximum voltage", "V", 3),
+                ("battery_monitored_cell_voltage_delta", "Monitored cell voltage spread", "mV", 0),
+            )
+        )
     if coordinator.settings[CONF_HAS_GRID_METER]:
         totals.extend(
             (
@@ -76,6 +107,8 @@ class HITSensor(HITEntity, SensorEntity):
                 if register.device_class == "energy"
                 else SensorStateClass.MEASUREMENT
             )
+        if register.key == "battery_soh":
+            self._attr_state_class = SensorStateClass.MEASUREMENT
         if register.key == "operating_state":
             self._attr_device_class = SensorDeviceClass.ENUM
             self._attr_options = list(OPERATING_STATES.values())
@@ -85,6 +118,8 @@ class HITSensor(HITEntity, SensorEntity):
             if register.unit
             else None
         )
+        if register.group == "battery_cells" and register.unit == "V":
+            self._attr_suggested_display_precision = 3
 
     @property
     def native_value(self):
@@ -109,13 +144,18 @@ class HITPowerSensor(HITEntity, SensorEntity):
         key: str,
         name: str,
         *,
-        device_class: SensorDeviceClass = SensorDeviceClass.POWER,
+        device_class: SensorDeviceClass | None = SensorDeviceClass.POWER,
         unit: str = "W",
+        precision: int = 0,
+        diagnostic: bool = False,
     ) -> None:
         super().__init__(coordinator, entry, key)
         self._attr_name = name
         self._attr_device_class = device_class
         self._attr_native_unit_of_measurement = unit
+        self._attr_suggested_display_precision = precision
+        if diagnostic:
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
     @property
     def native_value(self):

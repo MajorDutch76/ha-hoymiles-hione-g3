@@ -13,7 +13,9 @@ pytestmark = pytest.mark.usefixtures("socket_enabled")
 
 
 @asynccontextmanager
-async def modbus_server(raw, *, rejected=(), fail_core=False, truncate=False, disconnect=False):
+async def modbus_server(
+    raw, *, rejected=(), fail_core=False, truncate=False, disconnect=False, disconnect_at=()
+):
     requests = []
     connections = set()
 
@@ -27,7 +29,7 @@ async def modbus_server(raw, *, rejected=(), fail_core=False, truncate=False, di
                 function, start, count = struct.unpack(">BHH", pdu)
                 requests.append((function, start, count, unit))
                 assert protocol == 0 and function == 4 and unit == 1
-                if disconnect:
+                if disconnect or start in disconnect_at:
                     return
                 if start in rejected or (fail_core and start == 0):
                     response = bytes((0x84, 2))
@@ -70,7 +72,10 @@ async def test_real_modbus_framing_and_serialization(raw):
         first, second = await asyncio.gather(client.async_read(), client.async_read())
         assert first.registers[1025] == second.registers[1025] == 50
         assert first.unsupported_blocks == ()
-        assert len(requests) == 22
+        assert len(requests) == 28
+        assert requests.count((4, 1900, 24, 1)) == 2
+        assert requests.count((4, 22235, 16, 1)) == 2
+        assert requests.count((4, 22535, 16, 1)) == 2
         assert requests.count((4, 190, 2, 1)) == 2
         assert requests.count((4, 1060, 1, 1)) == 2
         assert all(function == 4 for function, *_ in requests)
@@ -89,7 +94,8 @@ async def test_optional_illegal_address_is_isolated(raw):
 async def test_disabling_hardware_skips_its_blocks(raw):
     async with modbus_server(raw) as (client, requests):
         await client.async_read(has_battery=False, has_grid_meter=False)
-        assert not {1021, 1046, 1078}.intersection(start for _, start, _, _ in requests)
+        skipped = {1021, 1046, 1078, 1900, 22235, 22535}
+        assert not skipped.intersection(start for _, start, _, _ in requests)
 
 
 @pytest.mark.parametrize("kwargs", [{"fail_core": True}, {"truncate": True}, {"disconnect": True}])
@@ -104,3 +110,19 @@ async def test_wrong_device_is_rejected(raw):
     async with modbus_server(raw) as (client, _):
         with pytest.raises(InvalidInverter):
             await client.async_read()
+
+
+async def test_extended_battery_block_is_optional(raw):
+    async with modbus_server(raw, rejected=(1900,)) as (client, _):
+        result = await client.async_read()
+        assert result.registers[0] == 3
+        assert result.unsupported_blocks == (1900,)
+        assert 1909 not in result.registers
+
+
+async def test_extended_battery_disconnect_preserves_core(raw):
+    async with modbus_server(raw, disconnect_at=(1900,)) as (client, _):
+        result = await client.async_read()
+        assert result.registers[0] == 3
+        assert result.unsupported_blocks == (1900, 22235, 22535)
+        assert 1909 not in result.registers

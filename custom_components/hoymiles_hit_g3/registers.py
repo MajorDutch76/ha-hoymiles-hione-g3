@@ -30,6 +30,10 @@ class Register:
         return 2 if self.dtype in ("I32", "U32", "H32") else 1
 
 
+# Two reference module blocks verified on HiOne-20T-G3 over FC04.
+# Do not assume these cover the entire battery on other firmware/topologies.
+CELL_MODULE_BASES = (22235, 22535)
+
 REGISTERS = (
     Register("operating_state", "Operating state", 0, maximum=6),
     Register("dsp_firmware", "Power DSP firmware", 1, diagnostic=True),
@@ -304,6 +308,77 @@ REGISTERS = (
         minimum=0,
         maximum=100,
     ),
+    # HiOne G3 extended BMS block, observed over FC04 on HiOne-20T-G3.
+    Register(
+        "battery_soh",
+        "Battery state of health",
+        1910,
+        unit="%",
+        group="battery_extended",
+        diagnostic=True,
+        minimum=0,
+        maximum=100,
+    ),
+    Register(
+        "battery_cell_max_temperature",
+        "Battery maximum cell temperature",
+        1922,
+        "I16",
+        10,
+        "°C",
+        "temperature",
+        group="battery_extended",
+        diagnostic=True,
+        minimum=-40,
+        maximum=100,
+    ),
+    Register(
+        "battery_cell_min_temperature",
+        "Battery minimum cell temperature",
+        1923,
+        "I16",
+        10,
+        "°C",
+        "temperature",
+        group="battery_extended",
+        diagnostic=True,
+        minimum=-40,
+        maximum=100,
+    ),
+    *(
+        register
+        for module, base in enumerate(CELL_MODULE_BASES, 1)
+        for cell in range(1, 9)
+        for register in (
+            Register(
+                f"battery_module_{module}_cell_{cell}_voltage",
+                f"Battery module {module} cell {cell} voltage",
+                base + cell - 1,
+                divisor=1000,
+                unit="V",
+                device_class="voltage",
+                group="battery_cells",
+                diagnostic=True,
+                enabled=False,
+                minimum=1,
+                maximum=5,
+            ),
+            Register(
+                f"battery_module_{module}_cell_{cell}_temperature",
+                f"Battery module {module} cell {cell} temperature",
+                base + cell + 7,
+                "I16",
+                10,
+                "°C",
+                "temperature",
+                group="battery_cells",
+                diagnostic=True,
+                enabled=False,
+                minimum=-40,
+                maximum=100,
+            ),
+        )
+    ),
     Register(
         "load_from_pv_total",
         "Load energy from PV total",
@@ -408,6 +483,9 @@ READ_BLOCKS = (
     ("energy", 2064, 8),
     ("daily", 2100, 36),
     ("load", 2169, 1),
+    # Last and optional: an unsupported extended block cannot invalidate core data.
+    ("battery_extended", 1900, 24),
+    *(("battery_cells", base, 16) for base in CELL_MODULE_BASES),
 )
 
 
@@ -476,6 +554,57 @@ def decode_snapshot(
                 "battery_discharge_cutoff_voltage",
             }:
                 values[key] = None
+    # A nonzero BMS voltage and valid SOC distinguish a populated extended
+    # block from firmware returning zero-filled or incomplete registers.
+    if (
+        values.get("bms_connected") != 1
+        or not 0 < raw.get(1911, 0) <= 1000
+        or not 0 <= raw.get(1909, -1) <= 100
+    ):
+        for reg in registers:
+            if reg.group == "battery_extended":
+                values[reg.key] = None
+    cell_min = values.get("battery_cell_min_temperature")
+    cell_max = values.get("battery_cell_max_temperature")
+    if cell_min is not None and cell_max is not None and cell_min > cell_max:
+        values["battery_cell_min_temperature"] = None
+        values["battery_cell_max_temperature"] = None
+    if "battery_cell_max_temperature" in values:
+        values["battery_cell_temperature_delta"] = (
+            round(cell_max - cell_min, 1)
+            if cell_min is not None and cell_max is not None and cell_max >= cell_min
+            else None
+        )
+    if any(reg.group == "battery_cells" for reg in registers):
+        monitored_voltages = []
+        pack_voltage = values.get("battery_voltage")
+        for module in range(1, len(CELL_MODULE_BASES) + 1):
+            voltage_keys = [f"battery_module_{module}_cell_{cell}_voltage" for cell in range(1, 9)]
+            temperature_keys = [
+                f"battery_module_{module}_cell_{cell}_temperature" for cell in range(1, 9)
+            ]
+            voltages = [values.get(key) for key in voltage_keys]
+            temperatures = [values.get(key) for key in temperature_keys]
+            # Require a full recognizable module, including a cell voltage sum
+            # matching the independently measured pack voltage.
+            valid = (
+                values.get("bms_connected") == 1
+                and pack_voltage is not None
+                and pack_voltage > 0
+                and all(v is not None for v in voltages + temperatures)
+                and abs(sum(voltages) - pack_voltage) <= 3
+            )
+            if valid:
+                monitored_voltages.extend(voltages)
+            else:
+                for key in voltage_keys + temperature_keys:
+                    values[key] = None
+        complete = len(monitored_voltages) == 8 * len(CELL_MODULE_BASES)
+        values["battery_monitored_cell_min_voltage"] = min(monitored_voltages) if complete else None
+        values["battery_monitored_cell_max_voltage"] = max(monitored_voltages) if complete else None
+        values["battery_monitored_cell_voltage_delta"] = (
+            round((max(monitored_voltages) - min(monitored_voltages)) * 1000) if complete else None
+        )
     if values.get("grid_meter_connected") != 1:
         for phase in ("a", "b", "c"):
             if f"grid_power_{phase}" in values:

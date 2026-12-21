@@ -1,3 +1,6 @@
 pytest-homeassistant-custom-component==0.13.375
 ruff==0.17.3
 pymodbus==3.13.1
+
+# Last known working Bluetooth fixture dependency for the pinned HA test suite.
+habluetooth==9.0.0
