@@ -169,3 +169,27 @@ def test_extended_bms_reversed_temperature_range_is_unavailable(raw):
     assert values["battery_cell_max_temperature"] is None
     assert values["battery_cell_min_temperature"] is None
     assert values["battery_cell_temperature_delta"] is None
+
+
+def test_two_hione_modules_from_observed_cells(raw):
+    raw[46] = 255
+    v1 = (3200, 3200, 3199, 3199, 3200, 3200, 3200, 3200)
+    t1 = (284, 275, 277, 275, 268, 266, 264, 268)
+    v2 = (3201, 3200, 3200, 3200, 3201, 3201, 3201, 3200)
+    t2 = (270, 262, 267, 265, 257, 257, 255, 257)
+    raw.update(enumerate(v1 + t1, 22235))
+    raw.update(enumerate(v2 + t2, 22535))
+    regs = active_registers(4, True, True)
+    values = decode_snapshot(raw, regs, 4)
+    assert values["battery_module_1_cell_3_voltage"] == 3.199
+    assert values["battery_module_2_cell_7_temperature"] == 25.5
+    assert values["battery_monitored_cell_min_voltage"] == 3.199
+    assert values["battery_monitored_cell_max_voltage"] == 3.201
+    assert values["battery_monitored_cell_voltage_delta"] == 2
+    raw.pop(22535)
+    values = decode_snapshot(raw, regs, 4)
+    assert values["battery_module_1_cell_3_voltage"] == 3.199
+    assert values["battery_module_2_cell_7_temperature"] is None
+    assert values["battery_monitored_cell_voltage_delta"] is None
+    raw[1022] = 0
+    assert decode_snapshot(raw, regs, 4)["battery_module_1_cell_3_voltage"] is None

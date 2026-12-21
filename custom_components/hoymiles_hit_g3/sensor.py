@@ -49,6 +49,24 @@ async def async_setup_entry(
                 diagnostic=True,
             )
         )
+    if coordinator.settings[CONF_HAS_BATTERY]:
+        entities.extend(
+            HITPowerSensor(
+                coordinator,
+                entry,
+                key,
+                name,
+                device_class=SensorDeviceClass.VOLTAGE,
+                unit=unit,
+                precision=precision,
+                diagnostic=True,
+            )
+            for key, name, unit, precision in (
+                ("battery_monitored_cell_min_voltage", "Monitored cell minimum voltage", "V", 3),
+                ("battery_monitored_cell_max_voltage", "Monitored cell maximum voltage", "V", 3),
+                ("battery_monitored_cell_voltage_delta", "Monitored cell voltage spread", "mV", 0),
+            )
+        )
     if coordinator.settings[CONF_HAS_GRID_METER]:
         totals.extend(
             (
@@ -100,6 +118,8 @@ class HITSensor(HITEntity, SensorEntity):
             if register.unit
             else None
         )
+        if register.group == "battery_cells" and register.unit == "V":
+            self._attr_suggested_display_precision = 3
 
     @property
     def native_value(self):

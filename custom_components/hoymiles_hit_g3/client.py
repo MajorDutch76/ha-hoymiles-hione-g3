@@ -58,9 +58,13 @@ class HITClient:
                 raw: dict[int, int] = {}
                 unsupported: list[int] = []
                 for group, address, count in READ_BLOCKS:
-                    if group in ("battery", "battery_extended") and not has_battery:
+                    optional_bms = group in ("battery_extended", "battery_cells")
+                    if (group == "battery" or optional_bms) and not has_battery:
                         continue
                     if group == "meter" and not has_grid_meter:
+                        continue
+                    if optional_bms and not self._client.connected:
+                        unsupported.append(address)
                         continue
                     if raw and self._request_delay:
                         await asyncio.sleep(self._request_delay)
@@ -69,7 +73,7 @@ class HITClient:
                             address, count=count, device_id=self._unit_id
                         )
                     except OSError, TimeoutError, ModbusException:
-                        if group != "battery_extended":
+                        if not optional_bms:
                             raise
                         self.close()
                         unsupported.append(address)
@@ -82,13 +86,13 @@ class HITClient:
                         if group != "core" and code in (1, 2, 3):
                             unsupported.append(address)
                             continue
-                        if group == "battery_extended":
+                        if optional_bms:
                             self.close()
                             unsupported.append(address)
                             continue
                         raise CannotConnect(f"Modbus error at input register {address}: {response}")
                     if len(response.registers) != count:
-                        if group == "battery_extended":
+                        if optional_bms:
                             self.close()
                             unsupported.append(address)
                             continue
